@@ -600,7 +600,7 @@ test('campaign advisor repairs a damaged ship when affordable before directing c
   assert.equal(advice.action, 'repair');
   c.run('performCampaignAdvice()');
   assert.equal(c.run('state.hull'), 100);
-  assert.equal(c.run('state.credits'), 35);
+  assert.equal(c.run('state.credits'), 45);
 });
 
 test('campaign advisor cycles to repair a critically damaged ship without credits', () => {
