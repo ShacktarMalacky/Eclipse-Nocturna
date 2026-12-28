@@ -90,3 +90,4 @@
 .layout{pointer-events:none}
 .left-rail,.right-rail{pointer-events:auto}
 #space{pointer-events:auto}
+.campaign-advisor{margin-top:8px;padding:9px 10px;border:1px solid #3a3449;border-left:2px solid var(--cyan);border-radius:7px;background:linear-gradient(110deg,#121b23,#100e18)}.advisor-label{font:8px 'DM Mono';letter-spacing:.1em;color:var(--cyan);margin-bottom:5px}.campaign-advisor>b{display:block;font-size:10px;color:#e6e0ee;line-height:1.35}.campaign-advisor p{margin:4px 0 7px;color:#a9a2b3;font-size:9px;line-height:1.45}.advisor-action{width:100%;border:1px solid #3c5060;background:#16212a;border-radius:5px;padding:7px 8px;color:#a9e9f2;font:8px 'DM Mono';letter-spacing:.07em;cursor:pointer}.advisor-action:hover{border-color:var(--cyan);background:#1b2c36}.advisor-action:disabled{opacity:.5;cursor:default}
