@@ -705,7 +705,7 @@ test('mobile target actions appear before the long NPC and research panels', () 
   assert.match(css, /\.map-area\{order:0;height:52vh;min-height:330px\}/);
   assert.match(css, /\.right-rail\{order:1[^}]*\}\.left-rail\{order:2/,
     'on narrow screens the selected target and its actions must precede the long commander panels');
-  assert.match(html, /game\.css\?v=canvas-hit-test-20261210e/,
+  assert.match(html, /game\.css\?v=campaign-advisor-20261228a/,
     'the mobile layout correction needs a fresh stylesheet URL');
   assert.match(css, /@media\(max-width:380px\)\{\.top-status\{gap:4px\}\.map-controls label\.toggle-label\{display:flex/ ,
     'the orbit-trails toggle must remain reachable on narrow phones');
@@ -781,7 +781,7 @@ test('all interactive campaign panels route delegated clicks to their owning act
   const spy=name=>(...args)=>calls.push([name,...args]);
   const state={fleets:[{}],colonyFocus:null,commander:'Commander'};
   const context = vm.createContext({$:node, state, localStorage:{getItem(){return null;},setItem(){}},
-    operation:spy('operation'), resolveSectorIncident:spy('incident'), upgradeModule:spy('module'),
+    operation:spy('operation'), performCampaignAdvice:spy('advisor'), resolveSectorIncident:spy('incident'), upgradeModule:spy('module'),
     buildShip:spy('ship'), selectFleet:spy('fleet-select'), removeFleet:spy('fleet-remove'),
     assignShip:spy('fleet-ship'), setCivilizationPolicy:spy('policy'), researchTechnology:spy('research'),
     renderColonies:spy('render-colonies'), claimAchievement:spy('achievement'),
