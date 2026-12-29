@@ -680,8 +680,8 @@ test('real UI listeners route nested taps and ignore disabled delegated actions'
     node(root).listener(event);
   }
   tap('operation-buttons','button[data-op]',{dataset:{op:'assault'},disabled:false});
-  node('advisor-action').listener();
   tap('operation-buttons','button[data-op]',{dataset:{op:'corrupt'},disabled:true});
+  node('advisor-action').listener();
   tap('incident-card','button[data-incident-choice]',{dataset:{incidentChoice:'repair'},disabled:false});
   tap('technology-list','button[data-tech-upgrade]',{dataset:{techUpgrade:'logistics'},disabled:false});
   node('alliance-button').listener();
