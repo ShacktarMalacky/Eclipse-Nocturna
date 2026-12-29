@@ -668,7 +668,7 @@ test('real UI listeners route nested taps and ignore disabled delegated actions'
   }
   const calls=[];
   const context=vm.createContext({$:node, localStorage:{getItem(){return null;},setItem(){}},
-    operation:value=>calls.push(['operation',value]), resolveSectorIncident:value=>calls.push(['incident',value]),
+    operation:value=>calls.push(['operation',value]), performCampaignAdvice:()=>calls.push(['advisor']), resolveSectorIncident:value=>calls.push(['incident',value]),
     researchTechnology:value=>calls.push(['technology',value]), negotiateAlliance:()=>calls.push(['alliance']),
     nextCycle:()=>calls.push(['cycle']), toast(){}, save(){}, repairShip(){}, upgrade(){},
     upgradeModule(){}, buildShip(){}, upgradeShipyard(){}, createFleet(){}, selectFleet(){},
@@ -680,12 +680,13 @@ test('real UI listeners route nested taps and ignore disabled delegated actions'
     node(root).listener(event);
   }
   tap('operation-buttons','button[data-op]',{dataset:{op:'assault'},disabled:false});
+  node('advisor-action').listener();
   tap('operation-buttons','button[data-op]',{dataset:{op:'corrupt'},disabled:true});
   tap('incident-card','button[data-incident-choice]',{dataset:{incidentChoice:'repair'},disabled:false});
   tap('technology-list','button[data-tech-upgrade]',{dataset:{techUpgrade:'logistics'},disabled:false});
   node('alliance-button').listener();
   node('cycle-button').listener();
-  assert.deepEqual(calls,[['operation','assault'],['incident','repair'],['technology','logistics'],['alliance'],['cycle']]);
+  assert.deepEqual(calls,[['operation','assault'],['incident','repair'],['technology','logistics'],['alliance'],['cycle'],['advisor']]);
 });
 
 test('mobile layout leaves campaign panels scrollable above the canvas hit surface', () => {
