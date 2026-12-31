@@ -686,7 +686,7 @@ test('real UI listeners route nested taps and ignore disabled delegated actions'
   tap('technology-list','button[data-tech-upgrade]',{dataset:{techUpgrade:'logistics'},disabled:false});
   node('alliance-button').listener();
   node('cycle-button').listener();
-  assert.deepEqual(calls,[['operation','assault'],['incident','repair'],['technology','logistics'],['alliance'],['cycle'],['advisor']]);
+  assert.deepEqual(calls,[['operation','assault'],['advisor'],['incident','repair'],['technology','logistics'],['alliance'],['cycle']]);
 });
 
 test('mobile layout leaves campaign panels scrollable above the canvas hit surface', () => {
