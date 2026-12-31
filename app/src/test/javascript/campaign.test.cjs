@@ -565,6 +565,72 @@ test('a newly signed pact remains productive through four complete closes, then 
   assert.equal(c.run("available(PLANETS.find(p=>p.id==='venus'))"),false,'the downstream route closes after the promised term');
 });
 
+test('campaign advisor recommends a safe next action and executes it only on tap', () => {
+  const c = campaign();
+  const first = c.run('campaignAdvice()');
+  assert.equal(first.operation, 'scout');
+  assert.equal(first.planetId, 'mercury');
+  assert.equal(c.run('state.worlds.mercury.scouted'), false, 'recommendation must not act by itself');
+  assert.equal(c.run('state.energy'), 8);
+  c.run('performCampaignAdvice()');
+  assert.equal(c.run('state.worlds.mercury.scouted'), true);
+  assert.equal(c.run('state.energy'), 7);
+  const followup = c.run('campaignAdvice()');
+  assert.equal(followup.operation, 'assault', 'recommend a capture-ready assault after scouting');
+  c.run('performCampaignAdvice()');
+  assert.equal(c.run('state.worlds.mercury.owner'), 'player');
+  assert.equal(c.run('state.energy'), 5);
+});
+
+test('campaign advisor prioritizes fleet recovery when hull is disabled', () => {
+  const c = campaign();
+  c.run('state.hull=0;state.energy=4;state.credits=0');
+  const advice = c.run('campaignAdvice()');
+  assert.equal(advice.action, 'cycle');
+  c.run('performCampaignAdvice()');
+  assert.equal(c.run('state.cycle'), 2);
+  assert.ok(c.run('state.hull') > 0);
+  assert.equal(c.run('state.energy'), c.run('state.maxEnergy'));
+});
+
+test('campaign advisor repairs a damaged ship when affordable before directing combat', () => {
+  const c = campaign();
+  c.run('state.hull=20;state.credits=100');
+  const advice = c.run('campaignAdvice()');
+  assert.equal(advice.action, 'repair');
+  c.run('performCampaignAdvice()');
+  assert.equal(c.run('state.hull'), 100);
+  assert.equal(c.run('state.credits'), 45);
+});
+
+test('campaign advisor cycles to repair a critically damaged ship without credits', () => {
+  const c = campaign();
+  c.run('state.hull=30;state.energy=2;state.credits=0');
+  assert.equal(c.run('campaignAdvice().action'), 'cycle');
+  c.run('performCampaignAdvice()');
+  assert.equal(c.run('state.cycle'), 2);
+  assert.equal(c.run('state.hull'), 40);
+});
+
+test('campaign advisor recovers a disabled ship for free when repair is unaffordable', () => {
+  const c = campaign();
+  c.run('state.hull=0;state.energy=2;state.credits=0');
+  assert.equal(c.run('campaignAdvice().action'), 'cycle');
+  c.run('performCampaignAdvice()');
+  assert.equal(c.run('state.cycle'), 2);
+  assert.ok(c.run('state.hull') > 0);
+});
+
+test('campaign advisor UI exists and cache versions change with the feature', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../../main/resources/static/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../../main/resources/static/game.css'), 'utf8');
+  for (const id of ['campaign-advisor','advisor-title','advisor-detail','advisor-action']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(source, /advisor-action.*performCampaignAdvice/);
+  assert.match(css, /\.campaign-advisor/);
+  assert.match(html, /game\.js\?v=campaign-advisor-20261228a/);
+  assert.match(html, /game\.css\?v=campaign-advisor-20261228a/);
+});
+
 test('every campaign DOM selector resolves before controls are bound', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../main/resources/static/index.html'), 'utf8');
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
@@ -602,7 +668,7 @@ test('real UI listeners route nested taps and ignore disabled delegated actions'
   }
   const calls=[];
   const context=vm.createContext({$:node, localStorage:{getItem(){return null;},setItem(){}},
-    operation:value=>calls.push(['operation',value]), resolveSectorIncident:value=>calls.push(['incident',value]),
+    operation:value=>calls.push(['operation',value]), performCampaignAdvice:()=>calls.push(['advisor']), resolveSectorIncident:value=>calls.push(['incident',value]),
     researchTechnology:value=>calls.push(['technology',value]), negotiateAlliance:()=>calls.push(['alliance']),
     nextCycle:()=>calls.push(['cycle']), toast(){}, save(){}, repairShip(){}, upgrade(){},
     upgradeModule(){}, buildShip(){}, upgradeShipyard(){}, createFleet(){}, selectFleet(){},
@@ -615,11 +681,12 @@ test('real UI listeners route nested taps and ignore disabled delegated actions'
   }
   tap('operation-buttons','button[data-op]',{dataset:{op:'assault'},disabled:false});
   tap('operation-buttons','button[data-op]',{dataset:{op:'corrupt'},disabled:true});
+  node('advisor-action').listener();
   tap('incident-card','button[data-incident-choice]',{dataset:{incidentChoice:'repair'},disabled:false});
   tap('technology-list','button[data-tech-upgrade]',{dataset:{techUpgrade:'logistics'},disabled:false});
   node('alliance-button').listener();
   node('cycle-button').listener();
-  assert.deepEqual(calls,[['operation','assault'],['incident','repair'],['technology','logistics'],['alliance'],['cycle']]);
+  assert.deepEqual(calls,[['operation','assault'],['advisor'],['incident','repair'],['technology','logistics'],['alliance'],['cycle']]);
 });
 
 test('mobile layout leaves campaign panels scrollable above the canvas hit surface', () => {
@@ -639,7 +706,7 @@ test('mobile target actions appear before the long NPC and research panels', () 
   assert.match(css, /\.map-area\{order:0;height:52vh;min-height:330px\}/);
   assert.match(css, /\.right-rail\{order:1[^}]*\}\.left-rail\{order:2/,
     'on narrow screens the selected target and its actions must precede the long commander panels');
-  assert.match(html, /game\.css\?v=canvas-hit-test-20261210e/,
+  assert.match(html, /game\.css\?v=campaign-advisor-20261228a/,
     'the mobile layout correction needs a fresh stylesheet URL');
   assert.match(css, /@media\(max-width:380px\)\{\.top-status\{gap:4px\}\.map-controls label\.toggle-label\{display:flex/ ,
     'the orbit-trails toggle must remain reachable on narrow phones');
@@ -715,7 +782,7 @@ test('all interactive campaign panels route delegated clicks to their owning act
   const spy=name=>(...args)=>calls.push([name,...args]);
   const state={fleets:[{}],colonyFocus:null,commander:'Commander'};
   const context = vm.createContext({$:node, state, localStorage:{getItem(){return null;},setItem(){}},
-    operation:spy('operation'), resolveSectorIncident:spy('incident'), upgradeModule:spy('module'),
+    operation:spy('operation'), performCampaignAdvice:spy('advisor'), resolveSectorIncident:spy('incident'), upgradeModule:spy('module'),
     buildShip:spy('ship'), selectFleet:spy('fleet-select'), removeFleet:spy('fleet-remove'),
     assignShip:spy('fleet-ship'), setCivilizationPolicy:spy('policy'), researchTechnology:spy('research'),
     renderColonies:spy('render-colonies'), claimAchievement:spy('achievement'),
